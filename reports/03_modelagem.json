@@ -1,0 +1,28 @@
+{
+  "cv_auc": 0.6824633622815546,
+  "cv_gini": 0.36492672456310915,
+  "n_rounds": 102,
+  "params": {
+    "learning_rate": 0.016200073663241322,
+    "num_leaves": 79,
+    "min_child_samples": 205,
+    "feature_fraction": 0.3129336559185701,
+    "bagging_fraction": 0.9429829036061006,
+    "lambda_l1": 0.030411279413796323,
+    "lambda_l2": 0.6686761095928678
+  },
+  "ablacao_sem_historico_cv_auc": 0.6502999116071175,
+  "n_features": 47,
+  "top10_importancia_gain": {
+    "prazo_implicito": 0.1247,
+    "parc_dias_antecipacao_medio": 0.0903,
+    "parc_razao_pago": 0.0752,
+    "valor_bem": 0.0668,
+    "valor_parcela": 0.0583,
+    "credito_sobre_bem": 0.0549,
+    "credito_sobre_renda": 0.0446,
+    "parc_pct_atraso": 0.0425,
+    "parc_pct_atraso_12m": 0.0308,
+    "parcela_sobre_renda": 0.0304
+  }
+}

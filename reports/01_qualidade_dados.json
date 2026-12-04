@@ -1,0 +1,17 @@
+{
+  "cadastral_ids_duplicados_removidos": 600,
+  "renda_invalida_para_nulo": 300,
+  "nascimento_invalido_para_nulo": 149,
+  "membros_familia_incoerente_para_nulo": 198,
+  "submissao_ids_duplicados_removidos": 400,
+  "submissao_data_invalida": 50,
+  "submissao_hora_invalida": 100,
+  "submissao_credito_escala_corrigida": 63,
+  "submissao_parcela_zero_para_nulo": 67,
+  "historico_valor_bem_zero_para_nulo": 738,
+  "historico_valor_parcela_zero_para_nulo": 401,
+  "historico_decisao_apos_1o_vencimento_reconstruida": 198,
+  "historico_decisao_futura_para_nulo": 52,
+  "historico_contratos": 211944,
+  "parcelas_linhas_duplicadas_removidas": 4976
+}

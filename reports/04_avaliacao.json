@@ -1,0 +1,78 @@
+{
+  "calibracao": {
+    "a": 1.3899231993353098,
+    "b": 0.896299074618484
+  },
+  "validacao": {
+    "auc": 0.7077682322408909,
+    "gini": 0.41553646448178183,
+    "ks": 0.31292587506446357,
+    "pr_auc": 0.1646915478774044,
+    "brier": 0.0668812358612152,
+    "pd_media": 0.07559392889750068,
+    "taxa_mau": 0.07559305622795491
+  },
+  "teste": {
+    "auc": 0.6822787248293329,
+    "gini": 0.3645574496586659,
+    "ks": 0.2728369667816455,
+    "pr_auc": 0.17112695269360728,
+    "brier": 0.0775489382764356,
+    "pd_media": 0.07404934774854288,
+    "taxa_mau": 0.08795424426309549
+  },
+  "teste_sem_calibracao": {
+    "auc": 0.6822787248293329,
+    "gini": 0.3645574496586659,
+    "ks": 0.2728369667816455,
+    "pr_auc": 0.17112695269360728,
+    "brier": 0.0776829208492483,
+    "pd_media": 0.07562442182127294,
+    "taxa_mau": 0.08795424426309549
+  },
+  "shap_top15": {
+    "parc_dias_antecipacao_medio": 0.1097,
+    "prazo_implicito": 0.0648,
+    "parc_razao_pago": 0.059,
+    "parc_pct_atraso": 0.0478,
+    "parc_pct_atraso_12m": 0.0424,
+    "hist_credito_medio_aprovado": 0.0384,
+    "hist_qtd_pedidos": 0.0352,
+    "hist_dias_primeiro_pedido": 0.035,
+    "hist_qtd_aprovados": 0.0335,
+    "parc_qtd_contratos": 0.0327,
+    "parc_qtd": 0.0318,
+    "credito_sobre_renda": 0.0291,
+    "credito_sobre_bem": 0.0289,
+    "valor_bem": 0.0288,
+    "valor_parcela": 0.0235
+  },
+  "psi_pd_teste_vs_submissao": 0.10737365092910528,
+  "psi_features_treino_vs_submissao": {
+    "valor_bem": 3.5526,
+    "credito_sobre_renda": 3.4777,
+    "valor_credito": 2.6117,
+    "prazo_implicito": 1.8316,
+    "hist_qtd_pedidos": 1.6141,
+    "parcela_sobre_renda": 1.5831,
+    "valor_parcela": 1.401,
+    "credito_sobre_bem": 1.3411,
+    "parc_qtd": 1.2913,
+    "hist_qtd_aprovados": 1.2042
+  },
+  "pd_media_submissao": 0.07879898512301176,
+  "equidade_sexo_teste": {
+    "Feminino": {
+      "n": 9434,
+      "taxa_mau": 0.08861564553741785,
+      "pd_media": 0.07255972532201727,
+      "auc": 0.6746753723743477
+    },
+    "Masculino": {
+      "n": 4884,
+      "taxa_mau": 0.08640458640458641,
+      "pd_media": 0.0769254976013143,
+      "auc": 0.6994796501685641
+    }
+  }
+}

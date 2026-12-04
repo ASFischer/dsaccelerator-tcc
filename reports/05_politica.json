@@ -1,0 +1,208 @@
+{
+  "premissas": {
+    "ganho_bom": 0.1,
+    "lgd": 0.45,
+    "equilibrio_teorico": 0.18181818181818182
+  },
+  "cutoff_pd": 0.2,
+  "cutoff_score": 454.245752409011,
+  "validacao": {
+    "taxa_aprovacao": 0.9434262397122899,
+    "taxa_mau_base": 0.07559305622795491,
+    "taxa_mau_aprovados": 0.06553771717616011,
+    "taxa_mau_recusados": 0.24327628361858192,
+    "maus_barrados": 0.18206770356816102,
+    "bons_perdidos": 0.04631153673499925,
+    "lucro_aprovar_todos": 255877667.02875003,
+    "lucro_politica": 259918179.75525007,
+    "ganho_vs_aprovar_todos": 0.015790798678987677
+  },
+  "teste": {
+    "taxa_aprovacao": 0.9523610239241125,
+    "taxa_mau_base": 0.08795424426309549,
+    "taxa_mau_aprovados": 0.07931741614178996,
+    "taxa_mau_recusados": 0.26061493411420206,
+    "maus_barrados": 0.14115781126090404,
+    "bons_perdidos": 0.03862037320281431,
+    "lucro_aprovar_todos": 203057549.64350003,
+    "lucro_politica": 208576503.51900002,
+    "ganho_vs_aprovar_todos": 0.027179259698491384
+  },
+  "cenarios_teste": {
+    "0.105": {
+      "taxa_aprovacao": 0.8164190555904304,
+      "taxa_mau_base": 0.08795424426309549,
+      "taxa_mau_aprovados": 0.06860316104228963,
+      "taxa_mau_recusados": 0.17401215805471124,
+      "maus_barrados": 0.36320380650277556,
+      "bons_perdidos": 0.16625879473845212,
+      "lucro_aprovar_todos": 203057549.64350003,
+      "lucro_politica": 197369370.24150005,
+      "ganho_vs_aprovar_todos": -0.028012646720038177
+    },
+    "0.125": {
+      "taxa_aprovacao": 0.8789844458394365,
+      "taxa_mau_base": 0.08795424426309549,
+      "taxa_mau_aprovados": 0.07371845738771624,
+      "taxa_mau_recusados": 0.19135446685878962,
+      "maus_barrados": 0.2632831086439334,
+      "bons_perdidos": 0.1072958091159376,
+      "lucro_aprovar_todos": 203057549.64350003,
+      "lucro_politica": 200299845.648,
+      "ganho_vs_aprovar_todos": -0.0135808986188478
+    },
+    "0.15": {
+      "taxa_aprovacao": 0.9130222501220618,
+      "taxa_mau_base": 0.08795424426309549,
+      "taxa_mau_aprovados": 0.0757066462948816,
+      "taxa_mau_recusados": 0.2165196471531676,
+      "maus_barrados": 0.2141157811260904,
+      "bons_perdidos": 0.07471703884980116,
+      "lucro_aprovar_todos": 203057549.64350003,
+      "lucro_politica": 205095805.69950002,
+      "ganho_vs_aprovar_todos": 0.01003782454569396
+    },
+    "0.2": {
+      "taxa_aprovacao": 0.9523610239241125,
+      "taxa_mau_base": 0.08795424426309549,
+      "taxa_mau_aprovados": 0.07931741614178996,
+      "taxa_mau_recusados": 0.26061493411420206,
+      "maus_barrados": 0.14115781126090404,
+      "bons_perdidos": 0.03862037320281431,
+      "lucro_aprovar_todos": 203057549.64350003,
+      "lucro_politica": 208576503.51900002,
+      "ganho_vs_aprovar_todos": 0.027179259698491384
+    },
+    "0.25": {
+      "taxa_aprovacao": 0.9779591267350213,
+      "taxa_mau_base": 0.08795424426309549,
+      "taxa_mau_aprovados": 0.0836602239497896,
+      "taxa_mau_recusados": 0.27848101265822783,
+      "maus_barrados": 0.06978588421887391,
+      "bons_perdidos": 0.01743652493117161,
+      "lucro_aprovar_todos": 203057549.64350003,
+      "lucro_politica": 205962810.94450003,
+      "ganho_vs_aprovar_todos": 0.014307575887233198
+    }
+  },
+  "faixas_teste": [
+    {
+      "faixa": "A",
+      "pct_carteira": 0.0948,
+      "pd_media": 0.0272,
+      "taxa_mau_observada": 0.0206,
+      "score_min": 574.8466,
+      "score_max": 595.6797,
+      "spread_risco_min": 0.0126,
+      "decisao": "Aprovar"
+    },
+    {
+      "faixa": "B",
+      "pct_carteira": 0.4621,
+      "pd_media": 0.0428,
+      "taxa_mau_observada": 0.0551,
+      "score_min": 533.0436,
+      "score_max": 574.8365,
+      "spread_risco_min": 0.0201,
+      "decisao": "Aprovar"
+    },
+    {
+      "faixa": "C",
+      "pct_carteira": 0.2365,
+      "pd_media": 0.0789,
+      "taxa_mau_observada": 0.1103,
+      "score_min": 501.0446,
+      "score_max": 533.0288,
+      "spread_risco_min": 0.0385,
+      "decisao": "Aprovar"
+    },
+    {
+      "faixa": "D",
+      "pct_carteira": 0.159,
+      "pd_media": 0.1318,
+      "taxa_mau_observada": 0.1386,
+      "score_min": 454.2836,
+      "score_max": 501.0288,
+      "spread_risco_min": 0.0683,
+      "decisao": "Aprovar com ajuste"
+    },
+    {
+      "faixa": "E",
+      "pct_carteira": 0.0476,
+      "pd_media": 0.2539,
+      "taxa_mau_observada": 0.2606,
+      "score_min": 398.7806,
+      "score_max": 454.2222,
+      "spread_risco_min": 0.1531,
+      "decisao": "Recusar"
+    }
+  ],
+  "sensibilidade": [
+    {
+      "lgd": 0.35,
+      "ganho": 0.05,
+      "cutoff_otimo": 0.13,
+      "equilibrio_teorico": 0.12500000000000003
+    },
+    {
+      "lgd": 0.35,
+      "ganho": 0.1,
+      "cutoff_otimo": 0.255,
+      "equilibrio_teorico": 0.22222222222222227
+    },
+    {
+      "lgd": 0.35,
+      "ganho": 0.15,
+      "cutoff_otimo": 0.43,
+      "equilibrio_teorico": 0.3
+    },
+    {
+      "lgd": 0.45,
+      "ganho": 0.05,
+      "cutoff_otimo": 0.11,
+      "equilibrio_teorico": 0.1
+    },
+    {
+      "lgd": 0.45,
+      "ganho": 0.1,
+      "cutoff_otimo": 0.2,
+      "equilibrio_teorico": 0.18181818181818182
+    },
+    {
+      "lgd": 0.45,
+      "ganho": 0.15,
+      "cutoff_otimo": 0.31,
+      "equilibrio_teorico": 0.25
+    },
+    {
+      "lgd": 0.6,
+      "ganho": 0.05,
+      "cutoff_otimo": 0.105,
+      "equilibrio_teorico": 0.07692307692307693
+    },
+    {
+      "lgd": 0.6,
+      "ganho": 0.1,
+      "cutoff_otimo": 0.155,
+      "equilibrio_teorico": 0.14285714285714288
+    },
+    {
+      "lgd": 0.6,
+      "ganho": 0.15,
+      "cutoff_otimo": 0.2,
+      "equilibrio_teorico": 0.19999999999999998
+    }
+  ],
+  "submissao_decisoes": {
+    "Aprovar": 0.7626,
+    "Aprovar com ajuste": 0.1681,
+    "Recusar": 0.0693
+  },
+  "submissao_faixas": {
+    "A": 0.0802,
+    "B": 0.4935,
+    "C": 0.1889,
+    "D": 0.1681,
+    "E": 0.0693
+  }
+}
