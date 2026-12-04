@@ -1,78 +1,87 @@
 {
   "calibracao": {
-    "a": 1.3899231993353098,
-    "b": 0.896299074618484
+    "a": 1.162275866286197,
+    "b": 0.4039545359966086
   },
   "validacao": {
-    "auc": 0.7077682322408909,
-    "gini": 0.41553646448178183,
-    "ks": 0.31292587506446357,
-    "pr_auc": 0.1646915478774044,
-    "brier": 0.0668812358612152,
-    "pd_media": 0.07559392889750068,
+    "auc": 0.7056806888995704,
+    "gini": 0.4113613777991407,
+    "ks": 0.3095483768335738,
+    "pr_auc": 0.16471711276899906,
+    "brier": 0.06684034163890111,
+    "pd_media": 0.07559903958019336,
     "taxa_mau": 0.07559305622795491
   },
   "teste": {
-    "auc": 0.6822787248293329,
-    "gini": 0.3645574496586659,
-    "ks": 0.2728369667816455,
-    "pr_auc": 0.17112695269360728,
-    "brier": 0.0775489382764356,
-    "pd_media": 0.07404934774854288,
+    "auc": 0.685716778309882,
+    "gini": 0.37143355661976396,
+    "ks": 0.2755269080243141,
+    "pr_auc": 0.17317883086366123,
+    "brier": 0.07735921308647171,
+    "pd_media": 0.07409027143041003,
     "taxa_mau": 0.08795424426309549
   },
   "teste_sem_calibracao": {
-    "auc": 0.6822787248293329,
-    "gini": 0.3645574496586659,
-    "ks": 0.2728369667816455,
-    "pr_auc": 0.17112695269360728,
-    "brier": 0.0776829208492483,
-    "pd_media": 0.07562442182127294,
+    "auc": 0.685716778309882,
+    "gini": 0.37143355661976396,
+    "ks": 0.2755269080243141,
+    "pr_auc": 0.17317883086366123,
+    "brier": 0.07746309715045224,
+    "pd_media": 0.07275172417373174,
+    "taxa_mau": 0.08795424426309549
+  },
+  "teste_modelo_so_treino": {
+    "auc": 0.6820072987565649,
+    "gini": 0.3640145975131297,
+    "ks": 0.2749217713124201,
+    "pr_auc": 0.17000946688229018,
+    "brier": 0.07758018261722796,
+    "pd_media": 0.07276905977267005,
     "taxa_mau": 0.08795424426309549
   },
   "shap_top15": {
-    "parc_dias_antecipacao_medio": 0.1097,
-    "prazo_implicito": 0.0648,
-    "parc_razao_pago": 0.059,
-    "parc_pct_atraso": 0.0478,
-    "parc_pct_atraso_12m": 0.0424,
-    "hist_credito_medio_aprovado": 0.0384,
-    "hist_qtd_pedidos": 0.0352,
-    "hist_dias_primeiro_pedido": 0.035,
-    "hist_qtd_aprovados": 0.0335,
-    "parc_qtd_contratos": 0.0327,
-    "parc_qtd": 0.0318,
-    "credito_sobre_renda": 0.0291,
-    "credito_sobre_bem": 0.0289,
-    "valor_bem": 0.0288,
-    "valor_parcela": 0.0235
+    "parc_dias_antecipacao_medio": 0.1296,
+    "parc_pct_atraso": 0.0892,
+    "prazo_implicito": 0.0718,
+    "hist_qtd_aprovados": 0.0561,
+    "parc_qtd_contratos": 0.0524,
+    "hist_credito_medio_aprovado": 0.0523,
+    "parc_pct_atraso_12m": 0.0492,
+    "parc_qtd": 0.047,
+    "parc_razao_pago": 0.0432,
+    "credito_sobre_renda": 0.0405,
+    "hist_qtd_pedidos": 0.0377,
+    "tipo_organizacao": 0.0339,
+    "credito_sobre_bem": 0.0334,
+    "hist_dias_primeiro_pedido": 0.0321,
+    "valor_parcela": 0.03
   },
-  "psi_pd_teste_vs_submissao": 0.10737365092910528,
+  "psi_pd_teste_vs_submissao": 0.1069989005575944,
   "psi_features_treino_vs_submissao": {
-    "valor_bem": 3.5526,
     "credito_sobre_renda": 3.4777,
-    "valor_credito": 2.6117,
     "prazo_implicito": 1.8316,
     "hist_qtd_pedidos": 1.6141,
     "parcela_sobre_renda": 1.5831,
     "valor_parcela": 1.401,
     "credito_sobre_bem": 1.3411,
     "parc_qtd": 1.2913,
-    "hist_qtd_aprovados": 1.2042
+    "hist_qtd_aprovados": 1.2042,
+    "parc_qtd_contratos": 1.1919,
+    "hist_dias_primeiro_pedido": 1.1054
   },
-  "pd_media_submissao": 0.07879898512301176,
+  "pd_media_submissao": 0.07583362739419641,
   "equidade_sexo_teste": {
     "Feminino": {
       "n": 9434,
       "taxa_mau": 0.08861564553741785,
-      "pd_media": 0.07255972532201727,
-      "auc": 0.6746753723743477
+      "pd_media": 0.07252618243007733,
+      "auc": 0.677727781914343
     },
     "Masculino": {
       "n": 4884,
       "taxa_mau": 0.08640458640458641,
-      "pd_media": 0.0769254976013143,
-      "auc": 0.6994796501685641
+      "pd_media": 0.07710991056004564,
+      "auc": 0.7039784085091377
     }
   }
 }

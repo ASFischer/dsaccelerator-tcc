@@ -6,12 +6,14 @@ import numpy as np
 import pandas as pd
 
 from src.config import CLIENTE, ID, INTERIM, PROCESSED, TARGET
-from src.data.target import dpd, parcelas_por_vencimento
+from src.target import dpd, parcelas_por_vencimento
 
 CONTRATO = ["tipo_contrato", "valor_credito", "valor_bem", "valor_parcela", "dia_semana_solicitacao", "hora_solicitacao"]
 META = [ID, CLIENTE, "data_pedido", TARGET, "origem", "dpd_max_janela", "split", "fold"]
 # sexo fica fora do modelo por política (não discriminação); só entra na auditoria
 CADASTRO_FORA = ["sexo", "data_nascimento"]
+# sem poder preditivo (AUC univariada 0,52; tirá-las não muda a AUC da CV) e com o maior PSI treino -> submissão
+SEM_PESO = ["valor_bem", "valor_credito"]
 
 
 def _hist(base: pd.DataFrame, hist: pd.DataFrame) -> pd.DataFrame:
@@ -77,7 +79,7 @@ def build(base: pd.DataFrame, cad: pd.DataFrame, hist: pd.DataFrame, venc: pd.Da
 
 
 def feature_names(X: pd.DataFrame) -> list[str]:
-    return [c for c in X.columns if c not in META]
+    return [c for c in X.columns if c not in META + SEM_PESO]
 
 
 def main():

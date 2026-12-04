@@ -75,7 +75,7 @@ AUC sozinha não basta: um modelo com AUC alta e PD descalibrada leva a cortes e
 - **Algoritmo: LightGBM** (decisão do projeto). Lida bem com nulos e com relações não lineares, é rápido para escorar em tempo real e permite explicar cada decisão (contribuições SHAP nativas via `pred_contrib`).
 - **Hiperparâmetros**: Optuna, maximizando a AUC média da validação cruzada no treino.
 - **Ablação**: o mesmo LightGBM só com cadastro + contrato, para medir quanto o histórico de pagamentos agrega.
-- **Calibração**: Platt (regressão logística sobre o log-odds do modelo), ajustada na validação, que é mais recente que o treino e já absorve parte da mudança de taxa de maus no tempo.
+- **Calibração**: Platt (regressão logística sobre o log-odds do modelo), ajustada na validação, que é mais recente que o treino e já absorve parte da mudança de taxa de maus no tempo. Como o modelo final é retreinado com treino + validação, a calibração usa as previsões fora da amostra (5 folds agrupados por cliente) da validação.
 
 ## 7. Política de crédito (esboço, fechado na etapa 5)
 
@@ -106,11 +106,11 @@ Cada correção é contada e registrada em `reports/01_qualidade_dados.json`.
 
 | Etapa | Código | Notebook | Saída |
 |---|---|---|---|
-| 1. Exploração e tratamento | `src/data/clean.py` | `01_exploracao.ipynb` | Bases limpas e relatório de qualidade |
-| 2. Separação | `src/data/target.py`, `src/features/build.py`, `src/models/split.py` | `02_separacao.ipynb` | Alvo, features e split OOT |
-| 3. Modelagem | `src/models/train.py` | `03_modelagem.ipynb` | LightGBM ajustado e ablação |
-| 4. Avaliação | `src/evaluation/final.py` | `04_avaliacao.ipynb` | Métricas no teste, calibração e estabilidade |
-| 5. Política | `src/policy/politica.py` | `05_politica.ipynb` | Corte, faixas e decisões da submissão |
+| 1. Exploração e tratamento | `src/clean.py` | `01_exploracao.ipynb` | Bases limpas e relatório de qualidade |
+| 2. Separação | `src/target.py`, `src/features.py`, `src/split.py` | `02_separacao.ipynb` | Alvo, features e split OOT |
+| 3. Modelagem | `src/train.py` | `03_modelagem.ipynb` | LightGBM ajustado e ablação |
+| 4. Avaliação | `src/evaluation.py` | `04_avaliacao.ipynb` | Métricas no teste, calibração e estabilidade |
+| 5. Política | `src/politica.py` | `05_politica.ipynb` | Corte, faixas e decisões da submissão |
 
 ## 10. Riscos conhecidos
 

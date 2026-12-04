@@ -9,9 +9,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_curve
 
 from src.config import CLIENTE, FIGURES, ID, INTERIM, MODELS, PROCESSED, REPORTS, TARGET
-from src.evaluation.metrics import psi, summary
-from src.models.train import load_train
-from src.policy.scorecard import pd_to_score
+from src.metrics import psi, summary
+from src.train import load_train
+from src.scorecard import pd_to_score
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -83,15 +83,18 @@ def main():
     feats = json.loads((MODELS / "features.json").read_text(encoding="utf-8"))
     val, te = df[df["split"] == "validacao"], df[df["split"] == "teste"]
 
-    raw_val = model.predict(val[feats], raw_score=True)
+    # o modelo final viu a validação: a calibração usa as previsões fora da amostra (OOF) dela
+    raw_val = val[[ID]].merge(pd.read_parquet(MODELS / "oof_treino_validacao.parquet"), on=ID)["raw_oof"].to_numpy()
     lr = LogisticRegression(C=1e6).fit(raw_val.reshape(-1, 1), val[TARGET])
     cal = {"a": float(lr.coef_[0, 0]), "b": float(lr.intercept_[0])}
     (MODELS / "calibracao.json").write_text(json.dumps(cal))
 
-    p_val, p_te = prever_pd(model, cal, val[feats]), prever_pd(model, cal, te[feats])
-    p_te_bruto = model.predict(te[feats])
+    p_val = 1 / (1 + np.exp(-(cal["a"] * raw_val + cal["b"])))
+    p_te, p_te_bruto = prever_pd(model, cal, te[feats]), model.predict(te[feats])
+    selecao = lgb.Booster(model_file=str(MODELS / "lgbm_treino.txt"))
     res = {"calibracao": cal, "validacao": summary(val[TARGET], p_val), "teste": summary(te[TARGET], p_te),
-           "teste_sem_calibracao": summary(te[TARGET], p_te_bruto)}
+           "teste_sem_calibracao": summary(te[TARGET], p_te_bruto),
+           "teste_modelo_so_treino": summary(te[TARGET], selecao.predict(te[feats]))}  # ganho do retreino com a validação
 
     FIGURES.mkdir(parents=True, exist_ok=True)
     _fig_roc_calibracao(te[TARGET].to_numpy(), p_te, p_te_bruto)

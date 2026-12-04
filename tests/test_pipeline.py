@@ -1,11 +1,12 @@
 import numpy as np
 import pandas as pd
 
-from src.data.clean import corrige_escala, norm_cat, parse_data, parse_hora, parse_renda
-from src.data.target import build_target, dpd
-from src.evaluation.metrics import psi
-from src.features.build import _parcelas
-from src.policy.scorecard import bandas, lucro, pd_to_score, score_to_pd, spread_risco
+from src.clean import corrige_escala, norm_cat, parse_data, parse_hora, parse_renda
+from src.target import build_target, dpd
+from src.metrics import psi
+from src.features import _parcelas
+from src.split import make_split
+from src.scorecard import bandas, lucro, pd_to_score, score_to_pd, spread_risco
 
 T = pd.Timestamp
 
@@ -65,3 +66,13 @@ def test_score_e_faixas():
 def test_psi():
     x = np.random.default_rng(0).normal(size=5000)
     assert psi(x, x) < 1e-9 and psi(x, x + 1) > 0.25
+
+
+def test_split_fora_do_tempo_e_folds_por_cliente():
+    n = 200
+    df = pd.DataFrame({"id_contrato": range(n), "id_cliente": np.arange(n) // 2, "mau": np.arange(n) % 7 == 0,
+                       "data_pedido": pd.date_range("2020-01-01", periods=n)})
+    s = make_split(df)
+    assert s["split"].tolist() == ["treino"] * 140 + ["validacao"] * 30 + ["teste"] * 30
+    t = s[s["split"] == "treino"].assign(c=df["id_cliente"])
+    assert t["fold"].notna().all() and (t.groupby("c")["fold"].nunique() == 1).all() and s.loc[140:, "fold"].isna().all()

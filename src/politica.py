@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 
 from src.config import CLIENTE, FIGURES, GANHO_BOM, LGD, MODELS, PROCESSED, REPORTS, TARGET
-from src.evaluation.final import AZUL, LARANJA, TINTA2, load_model, plt, prever_pd
-from src.policy.scorecard import BANDAS_PD, DECISAO, bandas, lucro, pd_to_score, spread_risco
+from src.evaluation import AZUL, LARANJA, TINTA2, load_model, plt, prever_pd
+from src.scorecard import BANDAS_PD, DECISAO, bandas, lucro, pd_to_score, spread_risco
 
 CUTOFFS = np.round(np.arange(BANDAS_PD[-1] + 0.005, 0.5, 0.005), 3)
 
