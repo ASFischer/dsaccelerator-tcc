@@ -1,12 +1,12 @@
 ,validação,IC inf,IC sup,teste,teste dentro do IC
-taxa_aprovacao_direta,0.3344,0.3279,0.3406,0.3403,True
-taxa_ajuste,0.5576,0.5513,0.5638,0.5499,False
-taxa_rejeicao,0.108,0.1038,0.1121,0.1098,True
-inad_aprovados_diretos,0.1052,0.0983,0.1123,0.1085,True
-inad_ajuste,0.1305,0.1243,0.1361,0.1272,True
-inad_rejeitados,0.6292,0.6091,0.6492,0.6182,True
-recall_nao_aprovar,0.8,0.7873,0.8123,0.7887,True
-precision_nao_aprovar,0.2114,0.2048,0.2179,0.2089,True
-recall_rejeitar,0.3862,0.3695,0.4026,0.3884,True
-precision_rejeitar,0.6292,0.6091,0.6492,0.6182,True
-bons_barrados_por_mau_barrado,3.7296,3.5899,3.8836,3.7869,True
+taxa_aprovacao_direta,0.495,0.488,0.5015,0.5339,False
+taxa_ajuste,0.4191,0.4129,0.4258,0.3847,False
+taxa_rejeicao,0.0859,0.0822,0.0896,0.0814,False
+inad_aprovados_diretos,0.026,0.0233,0.0288,0.0304,False
+inad_ajuste,0.0707,0.066,0.0755,0.0998,False
+inad_rejeitados,0.2554,0.2386,0.2712,0.2866,False
+recall_nao_aprovar,0.8003,0.7816,0.8182,0.7919,True
+precision_nao_aprovar,0.1021,0.0973,0.107,0.1325,False
+recall_rejeitar,0.3404,0.3187,0.363,0.2993,False
+precision_rejeitar,0.2554,0.2386,0.2712,0.2866,False
+bons_barrados_por_mau_barrado,8.7968,8.3435,9.2793,6.5493,False

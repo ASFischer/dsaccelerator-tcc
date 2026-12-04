@@ -5,39 +5,54 @@ Case WeCogno / DS Accelerator (enunciado em `README - Modelo de inadimplência.p
 ## Entregas
 | Entrega | Onde |
 |---|---|
-| Modelo de P(inadimplência) | LightGBM com calibração isotônica (`notebooks/03`, `notebooks/04`) |
-| Política de crédito | p₁ = 0,118 e p₂ = 0,250 (`notebooks/04`, `src/policy.py`) |
+| Modelo de P(inadimplência) | LightGBM com calibração de Platt (`notebooks/03`, `notebooks/04`) |
+| Política de crédito | p₁ = 0,057 e p₂ = 0,148 + regra de atraso (`notebooks/04`, `src/policy.py`) |
 | Modelo final | `models/modelo_final.joblib` (modelo, calibrador, cortes p₁/p₂, variáveis e categorias) |
-| Previsões da submissão | `submissao/previsoes.csv` (`id_cliente`, `probabilidade`, `decisao`, `faixa_gestao`; 1 linha por cliente) |
+| Previsões da submissão | `submissao/previsoes.csv` (`id_cliente`, `probabilidade`, `decisao`, `decisao_modelo`, `faixa_gestao`; 1 linha por cliente) |
 | Decisões e alternativas | `docs/DECISOES.md` (o `docs/PLANO.md` é o plano original; onde divergem, vale o `DECISOES.md`) |
 | Medidas estatísticas explicadas | `docs/METRICAS.md` |
 | Modelo em uso (API, app, Docker) | `api/`, `app/`, `src/scoring.py`; explicação leiga em `docs/PASSO_A_PASSO.md` |
 
 ## Problema e dados
 - Bases em `dados/`: cadastro (1 linha por cliente), histórico de empréstimos (1 por contrato), histórico de parcelas (1 por pagamento) e a base de submissão (contrato mais recente de cada cliente, sem target).
-- **Target:** o contrato é inadimplente se alguma das **6 primeiras parcelas** teve atraso > 5 dias (DPD > 5); DPD > 30 é a alternativa de comparação. Só contratos aprovados cuja 6ª parcela já venceu têm target (98.861 contratos; 22,5% inadimplentes).
-- **Variáveis:** só o que se conhece na solicitação (contrato sem valores + cadastro). Os valores do contrato (`valor_credito`, `valor_bem`, `valor_parcela`) mudaram de escala na submissão (PSI até 2,46) e ficaram de fora (conjunto A).
-- **Separação fora do tempo:** treino até 2022 (62.580), validação 2023 (22.255) e teste de 2024 em diante (14.026).
+- **Target:** o contrato é inadimplente se alguma das **6 primeiras parcelas** (ou todas, se o prazo for menor) passar de **30 dias** de atraso, medido só até a data de performance (vencimento da última parcela da janela + 31 dias). Parcela "pulada" (não paga, com uma posterior paga) recebe o atraso da seguinte. 115.062 contratos, 7,6% inadimplentes. É atraso precoce, não o default de Basileia (90+).
+- **Variáveis:** o que se conhece na solicitação: contrato sem valores, cadastro e o **histórico** do cliente até aquela data: atrasos, pontualidade, parcelas em aberto sobre a renda e contratos e recusas anteriores (conjunto I, 26 variáveis). Os valores do contrato mudaram de escala na submissão e ficaram de fora.
+- **Separação fora do tempo:** treino até 2022 (71.781), validação 2023 (27.685) e teste 2024 (15.596).
+
+### Como o histórico ajuda a prever
+1. No treino, cada contrato antigo vira uma linha: cadastro + histórico **até a decisão** → desfecho nas 6 parcelas seguintes.
+2. Na submissão, o mesmo cálculo vai até a data do pedido (92,5% dos clientes têm histórico).
+3. O que acontece depois da data de performance não entra no target daquele contrato; vira histórico do próximo pedido.
 
 ## Resultados
-| | Validação | Teste |
-|---|---|---|
-| ROC-AUC (LightGBM) | 0,699 | 0,694 (IC 95%: 0,682–0,707) |
-| F1 / recall no limiar de máximo F1 | 0,479 / 0,386 | 0,477 / 0,388 |
-| Baseline logístico, sem as variáveis de IV < 0,02 (AUC) | 0,612 | 0,600 |
+**As métricas abaixo são as da etapa de seleção** (modelo treinado até 2022). O modelo em uso foi retreinado até 2023 e calibrado em 2024, **sem teste independente**.
 
-- **LightGBM × XGBoost:** empate estatístico (DeLong p = 0,44 e 0,89); ficou o LightGBM, mais rápido.
-- **Calibração:** o score bruto superestimava o risco (média 0,22 contra 17,5% observado); a isotônica corrige (Brier 0,118 no teste).
-- **DPD > 30:** pesos de classe não melhoraram o ranking e distorcem as probabilidades; o modelo segue sem peso.
-- **Política:** `p < p₁` aprova direto; `p₁ ≤ p < p₂` aprova com ajuste; `p ≥ p₂` rejeita. p₁ é o maior corte que barra pelo menos 80% dos inadimplentes (validação) e p₂ é o de máximo F1 acima de p₁. Na validação, 33% são aprovados direto (inadimplência 10,5%), 56% aprovados com ajuste (13,1%) e 11% rejeitados (62,9%). O recall de "não aprovar direto" é 80,0% na validação e 78,9% no teste, ao custo de cerca de 3,7 bons clientes barrados por inadimplente. A perda esperada cai 31% (validação) e 35% (teste), só pela rejeição.
-- **Submissão:** 29% aprovar, 51% ajuste e 20% rejeitar. `faixa_gestao` (A–E) é só visão de acompanhamento; a decisão vem de p₁ e p₂.
+| | Validação (2023) | Teste (2024) |
+|---|---|---|
+| ROC-AUC (LightGBM, conjunto I), IC 95% por cliente | 0,742 (0,730–0,752) | 0,747 (0,733–0,762) |
+| ROC-AUC só com o histórico de atrasos (conjunto H) | 0,717 | 0,707 |
+| ROC-AUC sem o histórico | 0,664 | 0,625 |
+| F1 / recall no limiar de máximo F1 | 0,292 / 0,340 | 0,293 / 0,299 |
+| Baseline logístico, conjunto H (AUC) | 0,668 | 0,668 |
+
+- **LightGBM** é o modelo padrão; o XGBoost (referência, no conjunto H) fica 0,012 a 0,016 de AUC abaixo.
+- **Calibração:** Platt. No teste o modelo de seleção subestima o risco: 6,1% previsto contra 7,8% observado.
+- **Política:** `p < p₁` aprova direto; `p₁ ≤ p < p₂` aprova com ajuste; `p ≥ p₂` rejeita. Na seleção (validação): 50% aprovados direto (inadimplência 2,6%), 42% com ajuste (7,1%) e 9% rejeitados (25,5%); recall de "não aprovar direto" 80,0% (79,2% no teste). A perda esperada cai 28% (validação) e 31% (teste), só pela rejeição.
+- **Regra de atraso** (fora do modelo): parcela em aberto há 31–90 dias não é aprovada direto; há mais de 90, rejeita. Muda 289 decisões da submissão.
+- **Submissão (modelo em uso):** 56,9% aprovar, 24,8% ajuste e 18,3% rejeitar. `faixa_gestao` (A–E) é só visão de acompanhamento.
 
 ## Limitações
-- O poder preditivo é modesto (AUC 0,70). Só a faixa de rejeição se separa com segurança; as faixas A–D não se distinguem estatisticamente e servem só como visão de gestão.
-- **Clientes já vistos no treino:** 56% dos contratos de teste e 65% dos clientes da submissão já aparecem no treino com outros contratos. No teste, o AUC é 0,75 para esses clientes e 0,64 para clientes novos (recall de "não aprovar direto" 82% contra 76%). O desempenho esperado para clientes novos é o menor.
-- **Viés de seleção:** o modelo só viu contratos aprovados e maduros (≈ 24 mil aprovados ficam sem target).
-- **Submissão mais arriscada que o teste** (probabilidade média 0,225 contra 0,176; rejeição de 19,9% contra 11,0%), com mudança de perfil moderada (AUC adversarial 0,61) espalhada em várias variáveis. A taxa de rejeição da submissão supõe que a relação entre perfil e risco se mantém.
-- Os ajustes sugeridos (limite, prazo, entrada, garantia, taxa) são recomendações de negócio; o efeito deles não foi medido e exige piloto. A LGD (45%, 60%, 75%) é uma premissa.
+- Poder preditivo moderado (AUC 0,75).
+- **O modelo em uso não tem avaliação fora da amostra** até chegar safra nova.
+- **O teste não confirma a política:** quase todas as métricas ficam fora do IC 95% da validação, porque a taxa de inadimplência subiu.
+- **Clientes já vistos no treino:** 69% da submissão. AUC no teste: 0,750 (já vistos) e 0,644 (novos). As variáveis de histórico não melhoram a avaliação de cliente novo, que quase não é aprovado direto na validação (7%).
+- **Viés de seleção:** só aprovados têm desfecho; o desempenho nos recusados é desconhecido. O histórico começa em 2017 e `sem_historico` é muito mais comum no treino que na submissão (a janela de 24 meses foi testada e reprovada).
+- A parcela pulada é tratada como falha de registro (suposição), e o histórico pode usar, por poucas semanas, um pagamento posterior ao pedido.
+- **Submissão mais arriscada que 2024** (probabilidade média 9,0% contra 7,8%; AUC adversarial 0,71).
+- Os ajustes sugeridos (limite, prazo, entrada, garantia, taxa) são recomendações de negócio; o efeito deles não foi medido. A LGD (45%, 60%, 75%) é uma premissa.
+
+## Monitoramento
+PSI do score e de cada variável por mês (atenção > 0,10, ação > 0,25), indicador precoce por safra (nb04, seção 12) e *back-test* de 2025 quando a safra amadurecer.
 
 ## Como rodar
 ```
@@ -47,7 +62,7 @@ cd notebooks
 jupyter nbconvert --to notebook --execute --inplace 01_qualidade_eda.ipynb 02_target_features.ipynb 03_modelagem_lgbm_xgb.ipynb 04_avaliacao_politica.ipynb
 cd .. && python -m pytest tests
 ```
-Execute na ordem. O nb02 grava as bases em `data/` (ignorada pelo git), o nb03 faz o tuning (≈ 35 min na primeira vez; reaproveita `data/modelos/*.json` depois) e o nb04 grava `submissao/previsoes.csv` e `models/modelo_final.joblib`. Python 3.12, versões fixadas em `requirements.txt`; seed 42.
+Execute na ordem. O nb02 grava as bases em `data/` (ignorada pelo git), o nb03 faz o tuning (≈ 40 min na primeira vez; reaproveita `data/modelos_e9/*.json` depois) e o nb04 grava `submissao/previsoes.csv` e `models/modelo_final.joblib`. Python 3.12, versões fixadas em `requirements.txt`; seed 42.
 
 ## Usar o modelo
 Explicação leiga de ponta a ponta, com comandos e erros comuns: `docs/PASSO_A_PASSO.md`.
@@ -61,26 +76,26 @@ dados/ ──► notebooks 01–04 ──► models/modelo_final.joblib ──�
 ```python
 import sys; sys.path.insert(0, "src")
 import scoring
-tabela, avisos = scoring.pontuar(novos_clientes)   # probabilidade, score_bruto, no_degrau_p1, decisao, faixa_gestao
+tabela, avisos = scoring.pontuar(novos_clientes)   # probabilidade, score_bruto, decisao, decisao_modelo, faixa_gestao, alerta_atraso_aberto
 contribuicoes = scoring.explicar(novos_clientes)   # SHAP: 6 maiores, em log-odds do score bruto
 ```
-`novos_clientes` tem as colunas de `features.FEATURES["A"]`, calculadas por `features.base_submissao`. Categoria fora do treino vira nulo e aparece em `avisos`. O modelo é um *pickle*: carregue apenas arquivos gerados por você e use as versões de `requirements.txt` (as usadas ficam em `versoes`).
+`novos_clientes` tem as colunas de `features.FEATURES["I"]`, calculadas por `features.historico_cliente`, `features.historico_cliente_novo` e `features.base_submissao`. Categoria fora do treino vira nulo e aparece em `avisos`. O modelo é um *pickle*: carregue apenas arquivos gerados por você e use as versões de `requirements.txt` (as usadas ficam em `versoes`).
 
 **API** (`uvicorn api.main:app --port 8000`; documentação interativa em http://localhost:8000/docs):
 | Endpoint | O que faz |
 |---|---|
-| `GET /saude` | algoritmo, calibração, versões das bibliotecas, data do modelo, p₁, p₂, métricas |
-| `POST /score?explicar=false` | lista de 1 a 1.000 clientes → `probabilidade`, `score_bruto`, `no_degrau_p1`, `decisao`, `faixa_gestao` (+ `contribuicoes` com `explicar=true`) e `avisos`. Tipo ou nome de campo errado → 422 |
+| `GET /saude` | algoritmo, calibração, versões das bibliotecas, data do modelo, p₁, p₂, métricas da seleção |
+| `POST /score?explicar=false` | lista de 1 a 1.000 clientes → `probabilidade`, `score_bruto`, `decisao`, `decisao_modelo`, `faixa_gestao`, `alerta_atraso_aberto` (+ `contribuicoes` com `explicar=true`) e `avisos`. Tipo ou nome de campo errado → 422 |
 
 ```powershell
-$c = '[{"tipo_contrato":"Financiamento de consumo","sexo":"Feminino","idade":31,"renda_anual":90000}]'
+$c = '[{"tipo_contrato":"Financiamento de consumo","idade":31,"renda_anual":90000}]'
 Invoke-RestMethod -Method Post -Uri "http://localhost:8000/score?explicar=true" -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($c))
 ```
 Campo ausente é tratado como valor faltante.
 
 **App** (`streamlit run app/streamlit_app.py`; http://localhost:8501), em 3 abas:
-1. **Pontuar cliente:** carrega um cliente da submissão, permite editar os campos e mostra a probabilidade, a decisão, o aviso de degrau e as contribuições SHAP.
-2. **Simular política:** sliders de p₁ e p₂ sobre a validação de 2023, com aprovação, inadimplência, recall e perda esperada comparados com os cortes do modelo.
+1. **Pontuar cliente:** carrega um cliente da submissão, permite editar os campos e mostra a probabilidade, a decisão, o aviso da regra de atraso e as contribuições SHAP.
+2. **Simular política:** sliders de p₁ e p₂ sobre os contratos de 2024 (calibração), com aprovação, inadimplência, recall e perda esperada comparados com os cortes do modelo.
 3. **Submissão e monitoramento:** decisões por base, PSI por variável e as figuras de calibração e SHAP.
 
 **Docker** (Docker Desktop aberto): `docker compose up --build` sobe a API e o app; `docker compose down` derruba os dois.

@@ -6,6 +6,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import precision_recall_curve
 
 from config import RECALL_ALVO
+from features import FAIXAS_ALERTA
 
 FAIXAS = ["A", "B", "C", "D", "E"]
 DECISAO = {"A": "aprovar", "B": "aprovar", "C": "aprovar com ajuste", "D": "aprovar com ajuste", "E": "rejeitar"}
@@ -89,6 +90,14 @@ def tabela_faixas(y, p, cortes: list) -> pd.DataFrame:
     g["decisao"] = [DECISAO[x] for x in g.index]
     g["sobrepoe_proxima"] = g.ic_sup.values >= np.r_[g.ic_inf.values[1:], np.inf]
     return g
+
+
+def aplicar_regra_atraso(decisao, faixa_atraso) -> np.ndarray:
+    """Regra fora do modelo (etapa 8): parcela em aberto há 31–90 dias não é aprovada direto; há mais de 90, rejeita."""
+    d, f = np.asarray(decisao, object).copy(), np.asarray(faixa_atraso, object)
+    d[np.isin(f, FAIXAS_ALERTA) & (d == "aprovar")] = "aprovar com ajuste"
+    d[f == "acima_90"] = "rejeitar"
+    return d
 
 
 def resumo_corte(y, p, p1: float, p2: float) -> dict:

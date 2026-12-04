@@ -1,21 +1,18 @@
 """Núcleo de pontuação usado pela API (api/main.py) e pelo app (app/streamlit_app.py).
 
-Recebe um DataFrame com as variáveis de `features.FEATURES["A"]` (já derivadas, como em
+Recebe um DataFrame com as variáveis de `features.FEATURES["I"]` (já derivadas, como em
 `features.base_submissao`) e devolve probabilidade calibrada, decisão da política e avisos.
 """
 import warnings
 from functools import lru_cache
 
 import joblib
-import numpy as np
 import pandas as pd
 
 import policy as po
 import train as tr
 from config import MODELOS
-
-TOL_DEGRAU = 1e-4  # 38% da submissão fica no degrau da isotônica em ≈ p1 (DECISOES 4.1/4.4)
-
+from features import FAIXAS_ALERTA
 
 @lru_cache
 def carregar(caminho=MODELOS / "modelo_final.joblib") -> dict:
@@ -38,9 +35,13 @@ def pontuar(df: pd.DataFrame) -> tuple[pd.DataFrame, list]:
     bruto = a["modelo"].predict_proba(X)[:, 1]
     prob = a["calibrador"](bruto)
     faixa = po.faixa(prob, a["cortes_faixas"]).values
+    decisao = pd.Series(faixa).map(po.DECISAO).values
     return pd.DataFrame({"probabilidade": prob, "score_bruto": bruto,
-                         "no_degrau_p1": np.abs(prob - a["p1"]) < TOL_DEGRAU,
-                         "decisao": pd.Series(faixa).map(po.DECISAO).values, "faixa_gestao": faixa},
+                         # `decisao_modelo` vem só do score; `decisao` aplica a regra de atraso (etapa 8)
+                         "decisao": po.aplicar_regra_atraso(decisao, df["faixa_atraso_recente"]),
+                         "decisao_modelo": decisao, "faixa_gestao": faixa,
+                         # parcela em aberto há > 30 dias
+                         "alerta_atraso_aberto": df["faixa_atraso_recente"].isin(FAIXAS_ALERTA).values},
                         index=df.index), avisos
 
 

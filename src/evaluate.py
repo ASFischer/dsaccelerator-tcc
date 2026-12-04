@@ -1,7 +1,6 @@
 """Métricas e diagnósticos de avaliação (cresce nas etapas seguintes)."""
 import numpy as np
 import pandas as pd
-from scipy.stats import norm, rankdata
 from sklearn.metrics import average_precision_score, brier_score_loss, precision_recall_curve, roc_auc_score, roc_curve
 
 
@@ -60,29 +59,26 @@ def metricas(y, p, limiar: float) -> dict:
                 pr_auc=average_precision_score(y, p), brier=brier_score_loss(y, np.clip(p, 0, 1)), taxa_aprovacao=1 - pred.mean())
 
 
-def delong(y, p1, p2):
-    """Teste de DeLong pareado para a diferença de AUC: (auc1, auc2, z, p-valor bilateral)."""
-    y = np.asarray(y).astype(int)
-    pos = y == 1
-    m, n = pos.sum(), (~pos).sum()
-    P = np.vstack([p1, p2])
-    X, Y = P[:, pos], P[:, ~pos]
-    tx = np.vstack([rankdata(r) for r in X])
-    ty = np.vstack([rankdata(r) for r in Y])
-    tz = np.vstack([rankdata(np.concatenate([a, b])) for a, b in zip(X, Y)])
-    aucs = tz[:, :m].sum(axis=1) / m / n - (m + 1) / 2 / n
-    s = np.cov((tz[:, :m] - tx) / n) / m + np.cov(1 - (tz[:, m:] - ty) / m) / n
-    var = s[0, 0] + s[1, 1] - 2 * s[0, 1]
-    z = (aucs[0] - aucs[1]) / np.sqrt(var) if var > 0 else 0.0  # scores idênticos: sem diferença
-    return float(aucs[0]), float(aucs[1]), float(z), float(2 * norm.sf(abs(z)))
+def indices_por_cliente(grupos, rng) -> np.ndarray:
+    """Reamostra de bootstrap por cliente: sorteia clientes com reposição e leva todos os contratos de cada um."""
+    cod = pd.factorize(np.asarray(grupos))[0]
+    ordem, tam = np.argsort(cod, kind="stable"), np.bincount(cod)
+    ini = np.cumsum(tam) - tam
+    s = rng.integers(0, len(tam), len(tam))
+    rep = tam[s]
+    return ordem[np.repeat(ini[s] - (np.cumsum(rep) - rep), rep) + np.arange(rep.sum())]
 
 
-def bootstrap_pareado(y, p1, p2, lim1, lim2, n_boot: int = 1000, seed: int = 42) -> pd.DataFrame:
-    """IC 95% da diferença (modelo 2 − modelo 1) em AUC, recall e F1, com a mesma reamostragem para os dois."""
+def bootstrap_pareado(y, p1, p2, lim1, lim2, n_boot: int = 1000, seed: int = 42,
+                      grupos=None) -> pd.DataFrame:
+    """IC 95% da diferença (modelo 2 − modelo 1) em AUC, recall e F1, com a mesma reamostragem para os dois.
+
+    Com `grupos` (id do cliente) a reamostragem é por cliente: contratos do mesmo cliente não são independentes.
+    """
     y, p1, p2 = np.asarray(y).astype(int), np.asarray(p1), np.asarray(p2)
     rng, out = np.random.default_rng(seed), []
     for _ in range(n_boot):
-        i = rng.integers(0, len(y), len(y))
+        i = rng.integers(0, len(y), len(y)) if grupos is None else indices_por_cliente(grupos, rng)
         a, b = metricas(y[i], p1[i], lim1), metricas(y[i], p2[i], lim2)
         out.append({k: b[k] - a[k] for k in ("auc", "recall", "f1")})
     d = pd.DataFrame(out)

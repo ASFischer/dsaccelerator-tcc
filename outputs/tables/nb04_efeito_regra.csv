@@ -1,0 +1,5 @@
+,,aprovação direta,rejeição,inad. aprovados diretos,inad. rejeitados,recall (não aprovar direto)
+valid,só score,0.495033,0.085859,0.025976,0.255364,0.800337
+valid,com regra,0.491024,0.08976,0.026114,0.24668,0.800897
+teste,só score,0.533855,0.081431,0.030387,0.286614,0.791941
+teste,com regra,0.529944,0.084894,0.03049,0.27719,0.792763

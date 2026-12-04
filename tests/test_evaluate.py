@@ -4,7 +4,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import evaluate as ev
@@ -20,18 +19,20 @@ def test_limiar_e_metricas_contra_contagem_manual():
     assert m["taxa_aprovacao"] == pytest.approx(4 / 6)
 
 
-def test_delong_confere_com_auc_e_empate():
+def test_indices_por_cliente():
     rng = np.random.default_rng(0)
-    y = rng.integers(0, 2, 2000)
-    p1, p2 = rng.random(2000) + y * .3, rng.random(2000) + y * .1
-    a1, a2, z, pv = ev.delong(y, p1, p2)
-    assert a1 == pytest.approx(roc_auc_score(y, p1)) and a2 == pytest.approx(roc_auc_score(y, p2))
-    assert z > 3 and pv < 0.01
-    assert ev.delong(y, p1, p1)[2:] == (0.0, 1.0)  # mesmos scores: sem diferença, não NaN
+    assert len(ev.indices_por_cliente(np.arange(50), rng)) == 50
+    grupos = np.array([7, 1, 7, 2, 7, 3])  # o cliente 7 tem 3 contratos
+    for _ in range(50):
+        v = np.bincount(ev.indices_por_cliente(grupos, rng), minlength=6)
+        assert v[0] == v[2] == v[4]  # os 3 aparecem sempre juntos
 
 
 def test_separacao_oot_exige_data_de_decisao():
     datas = pd.Series(pd.to_datetime(["2022-06-01", "2023-06-01", "2024-06-01"]))
     assert ft.separar_oot(datas).tolist() == ["treino", "valid", "teste"]
+    antigas = pd.Series(pd.to_datetime(["2018-12-31", "2019-01-01"]))
+    assert ft.separar_oot(antigas, inicio="2019-01-01").tolist() == ["fora", "treino"]
+    assert ft.separar_oot(antigas, inicio=None).tolist() == ["treino", "treino"]
     with pytest.raises(AssertionError, match="data_decisao nula"):
         ft.separar_oot(pd.Series(pd.to_datetime(["2022-06-01", None])))

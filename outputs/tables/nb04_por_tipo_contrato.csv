@@ -1,7 +1,7 @@
 split,tipo_contrato,n,taxa real,score médio,AUC,recall (lim F1)
-teste,Crédito rotativo,3500.0,0.1743,0.1726,0.6817,0.377
-teste,Empréstimo em dinheiro,5399.0,0.1763,0.1752,0.6962,0.3739
-teste,Financiamento de consumo,5127.0,0.1734,0.1787,0.7013,0.4117
-valid,Crédito rotativo,5589.0,0.1707,0.1745,0.6766,0.3648
-valid,Empréstimo em dinheiro,8363.0,0.1807,0.1764,0.7065,0.3925
-valid,Financiamento de consumo,8303.0,0.1746,0.1764,0.7067,0.3938
+teste,Crédito rotativo,3871.0,0.0803,0.06,0.7544,0.283
+teste,Empréstimo em dinheiro,6006.0,0.0801,0.061,0.7553,0.2952
+teste,Financiamento de consumo,5719.0,0.0741,0.0608,0.7324,0.316
+valid,Crédito rotativo,6909.0,0.0627,0.0648,0.7459,0.3303
+valid,Empréstimo em dinheiro,10467.0,0.0648,0.0647,0.7472,0.3451
+valid,Financiamento de consumo,10309.0,0.0652,0.0638,0.7328,0.3423

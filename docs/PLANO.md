@@ -1,5 +1,7 @@
 # Plano — Modelo de Inadimplência + Política de Crédito (Case WeCogno / DS Accelerator)
 
+> Plano original, mantido como registro. Na etapa 8 `sexo` saiu das variáveis, a calibração passou a Platt e o LightGBM ficou fixo: vale o `DECISOES.md`.
+
 ## Contexto
 O banco (crédito para pessoa física) quer reduzir a inadimplência. O README em PDF pede três entregas: (1) um modelo que estime a P(inadimplência) de cada contrato; (2) uma política de crédito (aprovar / ajustar / rejeitar) baseada no score; (3) as previsões para `dados/base_submissao.parquet`. A definição de inadimplência (o target) fica a nosso critério e precisa ser justificada.
 Hoje o repositório tem apenas `dados/*.parquet`, `dicionario_dados.xlsx`, o PDF, o `.gitignore` e um `venv/` vazio (Python 3.12, sem pacotes). Decisões do usuário:
@@ -37,6 +39,8 @@ outputs/figures, outputs/tables, submissao/
 requirements.txt, README.md, docs/DECISOES.md
 ```
 Regra: o notebook narra e mostra os resultados; a lógica reutilizada fica em `src/` e é importada pelos notebooks.
+
+> **Revisão:** o target e o histórico do cliente descritos abaixo foram substituídos pela **etapa 7** de `docs/DECISOES.md`.
 
 ## Etapas
 

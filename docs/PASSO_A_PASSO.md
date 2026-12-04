@@ -45,26 +45,51 @@ São quatro tabelas: o **cadastro** dos clientes (idade, renda, profissão...), 
 Os dados reais vêm sujos. "Sexta feira " e "sexta-feira" viram uma coisa só, uma renda escrita "R$ 112.500,00" vira número, e datas impossíveis viram "vazio". Nada é inventado: o que está faltando continua faltando.
 
 ### 2.3 Quem foi mau pagador (notebook 02, `src/features.py`)
-Para o modelo aprender, ele precisa de exemplos com a resposta certa. A regra usada foi: **o contrato é "inadimplente" se alguma das 6 primeiras parcelas atrasou mais de 5 dias.** Só entram contratos antigos o bastante para a 6ª parcela já ter vencido.
+Para o modelo aprender, ele precisa de exemplos com a resposta certa. A regra: **o contrato é "inadimplente" se alguma das 6 primeiras parcelas passou de 30 dias de atraso.**
 
-As **variáveis** (o que o modelo olha) são só o que se sabe no momento do pedido: o tipo de contrato, o dia e a hora do pedido e o cadastro. Os valores do contrato ficaram de fora, porque mudaram de escala na base de submissão e enganariam o modelo.
+**Parcela pulada:** às vezes uma parcela aparece sem pagamento, mas a seguinte foi paga. Tratamos como falha de registro: a pulada recebe o mesmo atraso da seguinte. Isso tirou 1.430 contratos da lista de inadimplentes.
+
+**Janela de 24 meses (testada e reprovada):** tentamos olhar só os últimos 2 anos do histórico e treinar a partir de 2019. O modelo ficou um pouco pior em 2024, então continuamos usando todo o histórico.
+
+**Idade impossível** (menor de 18 ou maior de 100) é erro de cadastro e vira "vazio".
+
+A linha do tempo de cada contrato:
+
+```
+ passado do cliente          decisão               6 primeiras parcelas        + 31 dias
+ ───────────────────────────────┼──────────────────────────────────────────────────┤
+   vira VARIÁVEL (histórico)   "hoje"             vira a RESPOSTA (target)     data de performance
+```
+
+O que acontece antes da decisão pode ser olhado; o que acontece depois só serve para dar a resposta. Só entram contratos cuja data de performance já chegou.
+
+As **variáveis** são só o que se sabe no momento do pedido: tipo de contrato, dia e hora, cadastro e o **histórico** do cliente nos outros contratos:
+- `faixa_atraso_recente`: há parcela em aberto agora, há quanto tempo? (`sem_historico`, `sem_atraso`, `ate_30`, `ate_60`, `ate_90`, `acima_90`);
+- `qtd_atrasos_anteriores`: quantas outras parcelas já atrasaram mais de 5 dias;
+- nos últimos 12 meses: o maior atraso (`max_atraso_12m`) e quantas parcelas atrasaram (`qtd_atrasos_12m`);
+- `pct_parcelas_em_dia`: de todas as parcelas já vencidas, quantas foram pagas em dia;
+- `parcela_aberta_sobre_renda`: quanto há em atraso, comparado à renda anual;
+- quantos contratos aprovados e quantas recusas o cliente já teve, e há quanto tempo foi a última recusa.
+
+Outras três variáveis foram testadas e descartadas porque mudavam demais de perfil entre o treino e a submissão (meses desde o último atraso, meses de relacionamento e pedidos cancelados).
+
+Os valores do contrato ficaram de fora, porque mudaram de escala na base de submissão.
 
 ### 2.4 Treinar o modelo (notebook 03, `src/train.py`)
-O modelo é um **LightGBM**: um conjunto de centenas de "árvores de decisão" pequenas, e cada uma corrige um pouco o erro das anteriores. Ele foi comparado com o XGBoost (empate) e com uma regressão logística simples (pior).
+O modelo é um **LightGBM**: um conjunto de centenas de "árvores de decisão" pequenas, e cada uma corrige um pouco o erro das anteriores. Ele foi comparado com o XGBoost e com uma regressão logística (ambos um pouco piores). A capacidade de ordenar bons e maus (AUC) subiu de 0,63–0,66 (só cadastro) para 0,71 com os atrasos e para 0,74–0,75 com o histórico completo. O ganho é para quem já foi cliente: para cliente novo nada mudou. Usar os pedidos **recusados** no treino foi retirado, porque quase não fazia diferença.
 
 A separação foi **pelo tempo**: o modelo aprende com 2022 e anos anteriores, os ajustes usam 2023 e a nota final sai de 2024 em diante. É como estudar com provas antigas e ser avaliado numa prova nova.
 
 ### 2.5 Calibrar e decidir (notebook 04, `src/policy.py`)
-- **Calibração:** o modelo cru exagerava o risco (dizia 22% em média, quando o real era 17,5%). A *calibração isotônica* corrige isso, para que "12%" signifique de fato cerca de 12 em cada 100.
+- **Calibração (Platt):** uma curva suave ajusta o número do modelo para que "5%" signifique cerca de 5 em cada 100.
 - **Política:** dois cortes na probabilidade:
-  - abaixo de **p₁ = 0,118**: **aprovar**;
-  - entre p₁ e **p₂ = 0,250**: **aprovar com ajuste**;
+  - abaixo de **p₁ = 0,057**: **aprovar**;
+  - entre p₁ e **p₂ = 0,148**: **aprovar com ajuste**;
   - a partir de p₂: **rejeitar**.
-  
-  p₁ foi escolhido para que 80% dos maus pagadores não sejam aprovados direto. p₂ é o ponto de melhor equilíbrio entre acertar os maus e não recusar os bons.
-- **Resultado:** a submissão ficou com 29% aprovados, 51% com ajuste e 20% rejeitados.
-
-> **Um detalhe importante (o "degrau"):** a calibração isotônica funciona em degraus, e 38% dos clientes caem exatamente no degrau de ≈ 0,1179, colado em p₁. Para eles, o que separa "aprovar" de "ajuste" é um desempate minúsculo. Por isso a API e o app **avisam** quando um cliente está nesse degrau.
+- **Regra de atraso:** com parcela em aberto há 31 a 90 dias, ninguém é aprovado direto; há mais de 90 dias, é rejeitado. A regra existe porque o modelo dava risco baixo a esses casos (quase nenhum foi aprovado no passado).
+- **Resultado:** a submissão ficou com 56,9% aprovados, 24,8% com ajuste e 18,3% rejeitados; a regra mudou 289 decisões.
+- **Bootstrap por cliente:** para saber a margem de erro de um número, sorteamos clientes várias vezes e recalculamos. Sorteia-se o cliente inteiro, porque os contratos de uma mesma pessoa se parecem.
+- **Por que não sobra teste:** primeiro o modelo é avaliado em 2023 e 2024. Depois é retreinado com dados até 2023 e ajustado em 2024, para usar o que há de mais recente. Assim não resta nenhum ano "nunca visto": as notas publicadas são as da primeira fase.
 
 ---
 
@@ -79,9 +104,10 @@ Até aqui o modelo só existe dentro de notebooks. Para alguém **usar** o model
 |---|---|
 | `probabilidade` | chance calibrada de inadimplência (0 a 1) |
 | `score_bruto` | o número do modelo antes da calibração |
-| `no_degrau_p1` | `True` se o cliente está no degrau de p₁ (ver 2.5) |
-| `decisao` | aprovar / aprovar com ajuste / rejeitar |
+| `decisao_modelo` | a decisão só do score, antes da regra de atraso |
+| `decisao` | aprovar / aprovar com ajuste / rejeitar (já com a regra de atraso) |
 | `faixa_gestao` | A a E, só para acompanhamento |
+| `alerta_atraso_aberto` | `True` se há parcela em aberto há mais de 30 dias |
 
 Ela também devolve uma lista de **avisos**: se chega uma categoria que o modelo nunca viu (por exemplo `tipo_renda = "Empresário"`), ela vira "vazio" e o aviso diz isso, em vez de esconder.
 
@@ -89,11 +115,11 @@ A função `explicar` diz **o que mais pesou** na nota de cada cliente (técnica
 
 Linha a linha, o que `pontuar` faz:
 ```python
-X, avisos = _x(df)                                  # separa as 18 variáveis e trata categorias novas
+X, avisos = _x(df)                                  # separa as 26 variáveis e trata categorias novas
 bruto = a["modelo"].predict_proba(X)[:, 1]          # o LightGBM dá o score bruto
-prob = a["calibrador"](bruto)                       # a isotônica transforma em probabilidade
+prob = a["calibrador"](bruto)                       # a calibração de Platt transforma em probabilidade
 faixa = po.faixa(prob, a["cortes_faixas"]).values   # compara com os cortes → A..E
-... po.DECISAO ...                                  # A/B = aprovar, C/D = ajuste, E = rejeitar
+... po.DECISAO ...                                  # A/B = aprovar, C/D = ajuste, E = rejeitar; depois a regra de atraso
 ```
 Conferência: pontuando os 50.000 clientes da submissão com essa função, o resultado é **idêntico** ao `submissao/previsoes.csv`.
 
@@ -114,7 +140,7 @@ A página **http://localhost:8000/docs** (Swagger) é gerada sozinha: lista os e
 **O que é o Streamlit:** uma biblioteca que transforma um script Python numa página web com botões, sliders e gráficos. É a "vitrine" para pessoas. O app tem três abas:
 
 1. **Pontuar cliente:** você escolhe um `id_cliente` da submissão, e o formulário se preenche sozinho. Dá para mudar qualquer campo (renda, profissão, idade...) e ver a decisão mudar na hora, com o gráfico do que mais pesou.
-2. **Simular política:** dois sliders movem p₁ e p₂ sobre os 22 mil contratos de 2023. A tela mostra quanto se aprova, quanto se perde e quantos maus pagadores escapam, lado a lado com os cortes do modelo. No padrão, os números batem com o notebook 04 (aprovação 33,4%, recall 80,0%, rejeição 10,8%). Passando p₁ para 0,1179, a aprovação salta para 66%: é o degrau.
+2. **Simular política:** dois sliders movem p₁ e p₂ sobre os contratos de 2024. A tela mostra quanto se aprova, quanto se perde e quantos maus pagadores escapam, ao lado dos cortes do modelo. No padrão (só o score): aprovação 53,0%, recall 80%, rejeição 10,6%.
 3. **Submissão e monitoramento:** como as decisões se distribuem em cada base e quais variáveis mudaram de perfil (PSI > 0,25 aparece em vermelho).
 
 O app usa `scoring.py` direto, então funciona mesmo com a API desligada.
@@ -140,7 +166,7 @@ venv\Scripts\pip install -r requirements.txt
 ```powershell
 venv\Scripts\python -m pytest tests
 ```
-Saída esperada: `18 passed`. Os 4 testes da API conferem que a API reproduz `previsoes.csv`, que entrada errada dá 422, que categoria nova gera aviso e que `explicar=true` traz as contribuições.
+Saída esperada: `29 passed`. Os testes da API conferem que ela reproduz `previsoes.csv`, que entrada errada dá 422, que categoria nova gera aviso, que o histórico é validado e que a regra de atraso funciona.
 
 ### 4.3 API
 ```powershell
@@ -151,17 +177,17 @@ Espere a linha `Uvicorn running on http://127.0.0.1:8000`. Depois:
 - ou em outro PowerShell:
 ```powershell
 Invoke-RestMethod http://localhost:8000/saude
-$c = '[{"tipo_contrato":"Financiamento de consumo","sexo":"Feminino","idade":31,"renda_anual":90000}]'
+$c = '[{"tipo_contrato":"Financiamento de consumo","idade":31,"renda_anual":90000}]'
 Invoke-RestMethod -Method Post -Uri "http://localhost:8000/score?explicar=true" -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($c))
 ```
 Saída esperada (resumida):
 ```
-probabilidade : 0,1677
-score_bruto   : 0,2967
-no_degrau_p1  : False
-decisao       : aprovar com ajuste
-faixa_gestao  : D
-contribuicoes : @{tipo_organizacao=-0,3206; idade=0,1526; ...}
+probabilidade  : 0,1492
+score_bruto    : 0,1063
+decisao        : rejeitar
+decisao_modelo : rejeitar
+faixa_gestao   : E
+contribuicoes  : @{tipo_organizacao=-0,2836; qtd_contratos_anteriores=0,2203; hora=0,2139; ...}
 ```
 Para parar o servidor: `Ctrl+C`.
 
@@ -200,7 +226,7 @@ cd notebooks
 | Acentos chegando quebrados pelo PowerShell | O PowerShell 5 não manda UTF-8 por padrão | Use `-Body ([Text.Encoding]::UTF8.GetBytes($c))`, como no exemplo |
 | `docker: error during connect` | Docker Desktop fechado | Abra o Docker Desktop e espere ele ficar "running" |
 | `OSError: libgomp.so.1` no container | Imagem sem a biblioteca do LightGBM | Já está resolvido no `Dockerfile`; reconstrua com `--build` |
-| App sem a aba 2 (`nb04_scores_validacao.parquet` não encontrado) | Notebook 04 antigo | Reexecute o nb04 (item 4.6, só o 04) |
+| App sem a aba 2 (`nb04_scores_calibracao.parquet` não encontrado) | Notebook 04 antigo | Reexecute o nb04 (item 4.6, só o 04) |
 
 ---
 
@@ -208,7 +234,7 @@ cd notebooks
 
 | Termo | Significado |
 |---|---|
-| **Target** | A "resposta certa" que o modelo aprende a prever (aqui: atrasou mais de 5 dias?) |
+| **Target** | A "resposta certa" que o modelo aprende a prever (aqui: passou de 30 dias de atraso nas 6 primeiras parcelas?) |
 | **Feature / variável** | Uma informação que o modelo olha (idade, renda...) |
 | **Score bruto** | O número que o modelo dá antes da calibração |
 | **Calibração** | O ajuste que faz o número virar uma probabilidade confiável |

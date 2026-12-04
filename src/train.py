@@ -101,13 +101,13 @@ def tunar(algoritmo, X, y, grupos, n_trials=25, n_folds=5, peso=1.0):
     return t.params, int(np.mean(t.user_attrs["iteracoes"]) * 1.1), pd.Series(t.user_attrs["aps"], name="pr_auc_fold")
 
 
-def treinar(algoritmo, params, n_arvores, X, y, peso=1.0):
+def treinar(algoritmo, params, n_arvores, X, y, peso=1.0, peso_amostra=None):
     """Treino final no conjunto de treino, sem early stopping; devolve (modelo, segundos)."""
     t = time.perf_counter()
     m = _modelo(algoritmo, params, n_arvores=n_arvores, peso=peso)
     if algoritmo == "xgb":
         m.set_params(early_stopping_rounds=None)
-    return _fit(m, algoritmo, X, y), time.perf_counter() - t
+    return m.fit(X, y, sample_weight=peso_amostra), time.perf_counter() - t
 
 
 def _log1p(a):
@@ -115,7 +115,7 @@ def _log1p(a):
 
 
 def baseline_logistico(X: pd.DataFrame, y: pd.Series):
-    """Regressão logística sem as variáveis de IV < 0,02: mediana/moda nos nulos, escala nas numéricas (log nos valores), one-hot nas categóricas."""
+    """Regressão logística sem as variáveis de IV < 0,02: mediana nos nulos numéricos e "Não informado" nos categóricos, escala nas numéricas (log nos valores), one-hot nas categóricas."""
     X = X.drop(columns=[c for c in SEM_PODER_IV if c in X])
     cat = [c for c in X.columns if c in CATEGORICAS]
     logs = [c for c in X.columns if c in VALORES]
@@ -123,7 +123,7 @@ def baseline_logistico(X: pd.DataFrame, y: pd.Series):
     pre = ColumnTransformer([
         ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
         ("log", make_pipeline(SimpleImputer(strategy="median"), FunctionTransformer(_log1p), StandardScaler()), logs),
-        ("cat", make_pipeline(SimpleImputer(strategy="most_frequent"),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="Não informado"),
                               OneHotEncoder(handle_unknown="ignore", min_frequency=50)), cat)])
     return make_pipeline(pre, LogisticRegression(max_iter=2000, C=0.5, random_state=SEED)).fit(
         X.astype({c: object for c in cat}), y)

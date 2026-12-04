@@ -26,13 +26,18 @@ a = sc.carregar()
 
 @st.cache_data
 def submissao() -> pd.DataFrame:
-    bs = ft.base_submissao(dl.carregar_submissao(), dl.carregar_cadastral(), pd.Timestamp(DATA_OBSERVACAO))
+    obs, sub = pd.Timestamp(DATA_OBSERVACAO), dl.carregar_submissao()
+    parcelas = ft.consolidar_parcelas(dl.carregar_parcelas())
+    hist = ft.historico_cliente(parcelas, ft.momentos_submissao(sub, obs))  # atrasos até a data do pedido
+    cad = dl.carregar_cadastral()
+    hist = ft.historico_cliente_novo(parcelas, dl.carregar_emprestimos(), cad, hist)
+    bs = ft.base_submissao(sub, cad, obs, hist)
     return bs.set_index("id_cliente")[a["features"]]
 
 
 @st.cache_data
 def validacao() -> pd.DataFrame:
-    return pd.read_parquet(TAB / "nb04_scores_validacao.parquet")
+    return pd.read_parquet(TAB / "nb04_scores_calibracao.parquet")
 
 
 st.title("Score de inadimplência e política de crédito")
@@ -51,8 +56,19 @@ with aba1:
                 ops = [None] + list(a["categorias"][f]) + ([v] if v is not None and v not in a["categorias"][f] else [])
                 cliente[f] = st.selectbox(f, ops, index=ops.index(v), key=f"{f}_{cid}",
                                           format_func=lambda x: "(vazio)" if x is None else x)
+            elif f.startswith("qtd_") and f in ft.HIST + ft.HIST_NOVO:
+                cliente[f] = st.number_input(f, min_value=0, step=1, value=None if v is None else int(v),
+                                             key=f"{f}_{cid}")
+            elif f in ft.HIST_NOVO:
+                cliente[f] = st.number_input(f, min_value=0.0, max_value=1.0 if f == "pct_parcelas_em_dia" else None,
+                                             value=None if v is None else float(v), format="%.4f", key=f"{f}_{cid}")
+            elif f == "idade":
+                cliente[f] = st.number_input(f, min_value=18.0, max_value=100.0, value=None if v is None else float(v),
+                                             key=f"{f}_{cid}")
             else:
                 cliente[f] = st.number_input(f, value=None if v is None else float(v), key=f"{f}_{cid}")
+    if cliente.get("faixa_atraso_recente") == "sem_historico" and (erro := ft.erro_sem_historico(cliente)):
+        st.error(f"{erro}. Corrija a faixa ou os campos.")
     df = pd.DataFrame([cliente]).astype({f: float for f in a["features"] if f not in a["categorias"]})
     r, avisos = sc.pontuar(df)
     r = r.iloc[0]
@@ -62,11 +78,12 @@ with aba1:
     c3.markdown(f"**Decisão**<br><span style='color:{COR[r.decisao]};font-size:1.6em'>{r.decisao}</span>",
                 unsafe_allow_html=True)
     c4.metric("Faixa de gestão", r.faixa_gestao)
+    if r.alerta_atraso_aberto:
+        st.error("Alerta: o cliente tem parcela em aberto há mais de 30 dias."
+                 + (f" A regra de atraso mudou a decisão: o score sozinho daria **{r.decisao_modelo}**."
+                    if r.decisao != r.decisao_modelo else " A regra de atraso não mudou a decisão do score."))
     for x in avisos:
         st.warning(x)
-    if r.no_degrau_p1:
-        st.info(f"Probabilidade no degrau da calibração isotônica (≈ p₁ = {a['p1']:.4f}): entre aprovar e ajuste, "
-                "a decisão é definida por um desempate de 1e-6 pelo score bruto.")
     st.subheader("O que mais pesou (SHAP)")
     st.caption("Contribuições em log-odds do score bruto; positivas aumentam o risco. Não somam à probabilidade calibrada.")
     ctb = pd.Series(sc.explicar(df)[0]).rename("contribuição").rename_axis("variável").reset_index()
@@ -79,10 +96,9 @@ with aba2:
     v = validacao()
     y, q, ead = v.y.values, v.probabilidade.values, v.valor_credito.values
     s1, s2 = st.columns(2)
-    p1 = s1.slider("p₁ (abaixo: aprovar direto)", 0.05, 0.35, a["p1"], 0.0001, format="%.4f")
-    p2 = s2.slider("p₂ (a partir daqui: rejeitar)", 0.10, 0.60, a["p2"], 0.0001, format="%.4f")
-    st.caption(f"Base: validação de 2023 ({len(v):,} contratos). Modelo: p₁ = {a['p1']:.4f}, p₂ = {a['p2']:.4f}. "
-               "Mover p₁ para cima de ≈ 0,1179 faz a aprovação direta saltar (degrau da isotônica).")
+    p1 = s1.slider("p₁ (abaixo: aprovar direto)", 0.02, 0.20, a["p1"], 0.0001, format="%.4f")
+    p2 = s2.slider("p₂ (a partir daqui: rejeitar)", 0.05, 0.40, a["p2"], 0.0001, format="%.4f")
+    st.caption(f"Base: calibração de 2024 ({len(v):,} contratos). Modelo: p₁ = {a['p1']:.4f}, p₂ = {a['p2']:.4f}.")
     if p1 >= p2:
         st.error("p₁ precisa ser menor que p₂ (senão a zona de ajuste fica vazia).")
     else:
@@ -100,7 +116,7 @@ with aba2:
         t1, t2 = st.columns(2)
         t1.dataframe(comp.style.format("{:.1%}").format("{:.2f}", subset=pd.IndexSlice[nomes["bons_barrados_por_mau_barrado"], :]))
         t2.dataframe(el.style.format("R$ {:,.0f}"))
-        curva = pd.DataFrame([{"p1": t, **po.resumo_corte(y, q, t, max(t, p2))} for t in np.linspace(.05, .35, 61)])
+        curva = pd.DataFrame([{"p1": t, **po.resumo_corte(y, q, t, max(t, p2))} for t in np.linspace(.02, .20, 61)])
         atual = pd.DataFrame([comp["escolhido"].rename(dict(zip(nomes.values(), nomes)))])
         enc = dict(x=alt.X("taxa_aprovacao_direta:Q", title="taxa de aprovação direta", axis=alt.Axis(format="%")),
                    y=alt.Y("recall_nao_aprovar:Q", title="recall (barrar inadimplente)", axis=alt.Axis(format="%")))

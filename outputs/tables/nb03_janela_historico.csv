@@ -1,0 +1,11 @@
+,atual,janela 24m
+n treino,71781.0,54493.0
+PSI faixa,1.01131,0.250449
+AUC valid,0.721791,0.717459
+AUC teste,0.712466,0.70075
+ΔAUC valid,,-0.004241
+IC inf valid,,-0.009757
+IC sup valid,,0.001158
+ΔAUC teste,,-0.011796
+IC inf teste,,-0.018643
+IC sup teste,,-0.004774
