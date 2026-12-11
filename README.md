@@ -119,7 +119,7 @@ Os contratos são separados **pelo tempo**, porque o modelo vai escorar pedidos 
 | `reports/previsoes_submissao.csv` | Uma linha por cliente: `id_cliente`, `pd`, `score`, `faixa`, `decisao`, `spread_risco_min` e `motivo_1..3` (as 3 variáveis que mais aumentaram o risco, via SHAP, para explicar a decisão ao cliente, conforme o art. 20 da LGPD) |
 | `reports/01_qualidade_dados.json` | Contagem de cada correção do tratamento |
 | `reports/03_modelagem.json`, `03_optuna_trials.csv` | Hiperparâmetros, AUC da CV, ablação, importância e as 40 tentativas |
-| `reports/04_avaliacao.json` | Métricas (validação, teste, teste sem calibração, modelo só com treino), SHAP, PSI e equidade |
+| `reports/04_avaliacao.json` | Métricas (validação, teste, teste sem calibração, modelo só com treino), decis de PD, matriz de confusão e trade-off por corte, SHAP, PSI e equidade |
 | `reports/05_politica.json`, `05_curva_lucro_validacao.csv` | Cutoff, faixas, simulação, cenários de corte e sensibilidade às premissas |
 | `reports/figures/` | ROC, calibração, score, SHAP, lucro × cutoff e faixas |
 | `models/` (gerado, fora do git) | `lgbm.txt` (modelo final), `lgbm_treino.txt` (só treino, para comparação), `features.json`, `calibracao.json`, previsões OOF e de validação/teste |
